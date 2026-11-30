@@ -10,6 +10,9 @@ pub struct Dataset {
 }
 
 impl Dataset {
+    /// Name of the column which `build` adds to number each row.
+    pub const ROW_ID_COLUMN: &'static str = "row_id";
+
     // ease of use functions for basics
     // (when data was already preprocessed/cleaned)
     pub fn from_csv() -> Self { todo!() }
@@ -37,15 +40,27 @@ impl Dataset {
         Self { df, qis, taxonomies }
     }
 
-    // build taxonomies
+    /// Creates a Dataset from raw data, building its taxonomies and adding a `ROW_ID_COLUMN`.
+    ///
+    /// # Parameters
+    /// - `df`: The raw DataFrame. Must not already have a `ROW_ID_COLUMN`.
+    /// - `qis`: The quasi-identifiers associated with the dataset.
+    ///
+    /// # Returns
+    /// - `Ok(Dataset)`: The dataset, with its rows numbered in `ROW_ID_COLUMN`.
+    /// - `Err(Box<dyn Error>)`: If a taxonomy can't be built, or `df` already has a `ROW_ID_COLUMN`.
     pub fn build(
         df: &DataFrame,
         qis: &QuasiIdentifiers
     ) -> Result<Self, Box<dyn std::error::Error>> {
         let taxonomies = TaxonomyManager::build_from_qis(df, qis)?;
 
+        // Number the rows so IDs match with the raw rows.
+        // Done before any anonymization.
+        let df = df.with_row_index(Self::ROW_ID_COLUMN.into(), None)?;
+
         Ok(Self {
-            df: df.clone(),
+            df,
             qis: qis.clone(),
             taxonomies,
         })
