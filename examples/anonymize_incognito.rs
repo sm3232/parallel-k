@@ -98,7 +98,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 util::verify_k_anonymity(&result.anonymized_dataset.df, &qi_colnames, k as usize);
             println!("k=100 anonymity satisfied: {verified}");
 
-            let mut out = result.anonymized_dataset.df;
+            let mut out = result.anonymized_dataset.df.drop(Dataset::ROW_ID_COLUMN)?;
             let mut file = File::create("output.csv")?;
             CsvWriter::new(&mut file)
                 .include_header(true)
